@@ -25,7 +25,7 @@ export const LoginPage = () => {
     
     try {
       const response = await authService.login(email, password)
-      setToken(response.data.access)
+      setToken(response.data.access, response.data.refresh)
       setUser(response.data.user)
       toast.success('Login successful!')
       navigate('/dashboard')

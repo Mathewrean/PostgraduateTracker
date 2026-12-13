@@ -1,8 +1,11 @@
 import { create } from 'zustand'
+import { authService } from '../services'
+import { endSession } from './endSession'
 
-export const useAuthStore = create((set) => ({
+export const useAuthStore = create((set, get) => ({
   user: JSON.parse(localStorage.getItem('user') || 'null'),
   token: localStorage.getItem('access_token'),
+  refreshToken: null, // Memory only; never save this to browser storage.
   loading: false,
   error: null,
   
@@ -12,21 +15,29 @@ export const useAuthStore = create((set) => ({
     }
     set({ user })
   },
-  setToken: (token) => {
+  setToken: (token, refreshToken = null) => {
     if (token) {
       localStorage.setItem('access_token', token)
     } else {
       localStorage.removeItem('access_token')
     }
-    set({ token })
+    set({ token, refreshToken: token ? refreshToken : null })
   },
   setLoading: (loading) => set({ loading }),
   setError: (error) => set({ error }),
   
   logout: () => {
-    localStorage.removeItem('access_token')
-    localStorage.removeItem('user')
-    set({ user: null, token: null })
+    const { token, refreshToken } = get()
+    return endSession({
+      token,
+      refreshToken,
+      clearLocal: () => {
+        localStorage.removeItem('access_token')
+        localStorage.removeItem('user')
+        set({ user: null, token: null, refreshToken: null })
+      },
+      revoke: authService.logout,
+    })
   }
 }))
 

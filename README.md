@@ -266,6 +266,8 @@ npm run build
 - `POST /api/auth/token/refresh/` - Refresh access token
 - `POST /api/users/register/` - Register new user
 - `POST /api/users/logout/` - Logout and blacklist token
+  - Apply `python manage.py migrate` before deploying the revocation change so Django creates the SimpleJWT blacklist tables.
+  - The browser sends a revocation request only when it still has the refresh token in memory and can reach the API. After a page reload or when offline, sign-out still clears local state immediately, but the browser cannot guarantee server-side revocation. Refresh tokens are not saved to browser storage.
 
 ### User Management
 - `GET /api/users/me/` - Get current user profile

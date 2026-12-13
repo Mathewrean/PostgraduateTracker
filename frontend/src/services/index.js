@@ -7,8 +7,12 @@ export const authService = {
   register: (data) =>
     api.post('/users/register/', data),
   
-  logout: (refreshToken) =>
-    api.post('/users/logout/', { refresh: refreshToken }),
+  logout: (refreshToken, accessToken) =>
+    api.post('/users/logout/', { refresh: refreshToken }, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      skipAuthRedirect: true,
+      timeout: 5000,
+    }),
   
   getCurrentUser: () =>
     api.get('/users/me/'),

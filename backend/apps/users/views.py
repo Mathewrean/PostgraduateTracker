@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from django.contrib.auth import authenticate
+from rest_framework_simplejwt.exceptions import TokenError
+from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from .models import User
 from .serializers import UserSerializer, UserRegistrationSerializer, UserDetailSerializer, UserProfileUpdateSerializer
@@ -125,10 +127,19 @@ class UserViewSet(viewsets.ModelViewSet):
     @action(detail=False, methods=['post'])
     def logout(self, request):
         """Logout user"""
+        refresh_token = request.data.get('refresh')
+        invalid = {'error': 'Invalid or expired refresh token'}
+        if not isinstance(refresh_token, str) or not refresh_token.strip():
+            return Response(invalid, status=status.HTTP_400_BAD_REQUEST)
+
         try:
-            refresh_token = request.data.get('refresh')
             token = RefreshToken(refresh_token)
+            token_user = token.get(api_settings.USER_ID_CLAIM)
+            request_user = getattr(request.user, api_settings.USER_ID_FIELD)
+            if token_user is None or str(token_user) != str(request_user):
+                return Response(invalid, status=status.HTTP_400_BAD_REQUEST)
             token.blacklist()
-            return Response({'success': True}, status=status.HTTP_205_RESET_CONTENT)
-        except Exception:
-            return Response({'error': 'Invalid or expired refresh token'}, status=status.HTTP_400_BAD_REQUEST)
+        except TokenError:
+            return Response(invalid, status=status.HTTP_400_BAD_REQUEST)
+
+        return Response(status=status.HTTP_205_RESET_CONTENT)
