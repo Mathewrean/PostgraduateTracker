@@ -123,13 +123,17 @@ class StudentTests(APITestCase):
             '/api/students/profile/',
             {
                 'project_title': 'Machine Learning in Healthcare',
-                'preferred_supervisor': 'Dr. Prisca Magotu (COD)',
-                'profile_complete': True
+                'preferred_supervisor': 'OTHER',
+                'preferred_supervisor_other': 'Dr. Example',
             },
             format='json'
         )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertIn('project_title', response.data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data['project_title'], 'Machine Learning in Healthcare')
+        self.student.refresh_from_db()
+        self.assertEqual(self.student.preferred_supervisor, 'OTHER')
+        self.assertEqual(self.student.preferred_supervisor_other, 'Dr. Example')
+        self.assertTrue(self.student.profile_complete)
         print("✓ Update Student Profile: PASS")
 
 class StageWorkflowTests(APITestCase):
